@@ -1,0 +1,283 @@
+openapi: 3.0.3
+info:
+  title: Sweets Shop API (Frontend docs)
+  version: 1.0.0
+  description: |
+    OpenAPI documentation for the Sweets Shop backend API. This file is intended
+    to be used by the frontend for development and tooling (Swagger / Redoc).
+servers:
+  - url: http://localhost:3000/api
+    description: Local backend
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+        role:
+          type: string
+          enum: [USER, ADMIN]
+      required: [id, email, role]
+    AuthToken:
+      type: object
+      properties:
+        token:
+          type: string
+      required: [token]
+    Sweet:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        category:
+          type: string
+        price:
+          type: number
+          format: float
+        quantity:
+          type: integer
+      required: [id, name, category, price, quantity]
+    PurchaseResult:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        remaining:
+          type: integer
+
+paths:
+  /auth/register:
+    post:
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                password:
+                  type: string
+              required: [email, password]
+      responses:
+        '201':
+          description: Created user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+
+  /auth/login:
+    post:
+      summary: Login and receive JWT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                password:
+                  type: string
+              required: [email, password]
+      responses:
+        '200':
+          description: Authentication token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthToken'
+
+  /sweets:
+    get:
+      summary: Get all sweets
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Array of sweets
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Sweet'
+    post:
+      summary: Create a new sweet (ADMIN)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                category:
+                  type: string
+                price:
+                  type: number
+                quantity:
+                  type: integer
+              required: [name, category, price, quantity]
+      responses:
+        '201':
+          description: Created sweet
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sweet'
+
+  /sweets/search:
+    get:
+      summary: Search sweets by name, category or price range
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: name
+          schema:
+            type: string
+        - in: query
+          name: category
+          schema:
+            type: string
+        - in: query
+          name: minPrice
+          schema:
+            type: number
+        - in: query
+          name: maxPrice
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Matching sweets
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Sweet'
+
+  /sweets/{id}:
+    put:
+      summary: Update sweet (ADMIN)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                category:
+                  type: string
+                price:
+                  type: number
+                quantity:
+                  type: integer
+      responses:
+        '200':
+          description: Updated sweet
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sweet'
+    delete:
+      summary: Delete sweet (ADMIN)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: No content
+
+  /inventory/{id}/purchase:
+    post:
+      summary: Purchase a sweet (USER)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Purchase result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseResult'
+        '400':
+          description: Error (e.g., out of stock)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+
+  /inventory/{id}/restock:
+    post:
+      summary: Restock a sweet (ADMIN)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                quantity:
+                  type: integer
+              required: [quantity]
+      responses:
+        '200':
+          description: Updated sweet
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sweet'
